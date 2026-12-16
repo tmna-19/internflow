@@ -15,6 +15,7 @@ model User {
   email        String        @unique
   password     String
   applications Application[]
+  activities   Activity[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 }
@@ -27,6 +28,7 @@ model Application {
   jobType     String?
   status      String   @default("APPLIED")
   appliedDate DateTime @default(now())
+  followUpDate DateTime?
   notes       String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -35,4 +37,16 @@ model Application {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+model Activity {
+  id        String   @id @default(cuid())
+  action    String
+  message   String
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
 }

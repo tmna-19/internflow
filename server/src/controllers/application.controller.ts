@@ -63,6 +63,7 @@ export const createApplication = async (
       status,
       appliedDate,
       notes,
+      followUpDate,
     } = req.body;
 
     if (
@@ -77,25 +78,40 @@ export const createApplication = async (
       });
     }
 
-    const application = await prisma.application.create({
-      data: {
-        company: company.trim(),
-        role: role.trim(),
-        location,
-        jobType,
-        status,
-        ...(appliedDate
-          ? { appliedDate: new Date(appliedDate) }
-          : {}),
-        notes,
-        userId,
-      },
+    const result = await prisma.$transaction(async (tx) => {
+      const application = await tx.application.create({
+        data: {
+          company: company.trim(),
+          role: role.trim(),
+          location,
+          jobType,
+          status,
+          ...(appliedDate
+            ? { appliedDate: new Date(appliedDate) }
+            : {}),
+          ...(followUpDate
+            ? { followUpDate: new Date(followUpDate) }
+            : {}),
+          notes,
+          userId,
+        },
+      });
+
+      await tx.activity.create({
+        data: {
+          action: "CREATED",
+          message: `Added ${application.role} application at ${application.company}`,
+          userId,
+        },
+      });
+
+      return application;
     });
 
     return res.status(201).json({
       success: true,
       message: "Application added successfully.",
-      application,
+      application: result,
     });
   } catch (error) {
     console.error("Create application error:", error);
@@ -152,27 +168,46 @@ export const updateApplication = async (
       status,
       appliedDate,
       notes,
+      followUpDate,
     } = req.body;
 
-    const application = await prisma.application.update({
-      where: { id },
-      data: {
-        ...(company !== undefined && { company }),
-        ...(role !== undefined && { role }),
-        ...(location !== undefined && { location }),
-        ...(jobType !== undefined && { jobType }),
-        ...(status !== undefined && { status }),
-        ...(appliedDate !== undefined && {
-          appliedDate: new Date(appliedDate),
-        }),
-        ...(notes !== undefined && { notes }),
-      },
+    const result = await prisma.$transaction(async (tx) => {
+      const application = await tx.application.update({
+        where: { id },
+        data: {
+          ...(company !== undefined && { company }),
+          ...(role !== undefined && { role }),
+          ...(location !== undefined && { location }),
+          ...(jobType !== undefined && { jobType }),
+          ...(status !== undefined && { status }),
+          ...(appliedDate !== undefined && {
+            appliedDate: new Date(appliedDate),
+          }),
+          ...(notes !== undefined && { notes }),
+        },
+      });
+
+      const statusChanged =
+        status !== undefined &&
+        status !== existingApplication.status;
+
+      await tx.activity.create({
+        data: {
+          action: statusChanged ? "STATUS_CHANGED" : "UPDATED",
+          message: statusChanged
+            ? `Changed ${application.company} application status to ${application.status}`
+            : `Updated ${application.role} application at ${application.company}`,
+          userId,
+        },
+      });
+
+      return application;
     });
 
     return res.status(200).json({
       success: true,
       message: "Application updated successfully.",
-      application,
+      application: result,
     });
   } catch (error) {
     console.error("Update application error:", error);
@@ -221,8 +256,18 @@ export const deleteApplication = async (
       });
     }
 
-    await prisma.application.delete({
-      where: { id },
+    await prisma.$transaction(async (tx) => {
+      await tx.application.delete({
+        where: { id },
+      });
+
+      await tx.activity.create({
+        data: {
+          action: "DELETED",
+          message: `Deleted ${existingApplication.role} application at ${existingApplication.company}`,
+          userId,
+        },
+      });
     });
 
     return res.status(200).json({

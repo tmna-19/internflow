@@ -1,5 +1,6 @@
 import authRoutes from "./routes/auth.routes.js";
 import applicationRoutes from "./routes/application.routes.js";
+import activityRoutes from "./routes/activity.routes.js";
 import { prisma } from "./lib/prisma.js";
 import "dotenv/config";
 import express from "express";
@@ -23,6 +24,7 @@ app.use(express.json());
 app.use(cookieParser());
 app.use("/api/auth", authRoutes);
 app.use("/api/applications", applicationRoutes);
+app.use("/api/activities", activityRoutes);
 app.get("/", (_req, res) => {
   res.json({
     message: "InternFlow API is running successfully!",
