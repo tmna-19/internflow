@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import API_URL from "@/lib/api";
 
 interface User {
     id: string;
@@ -32,7 +33,7 @@ export default function ProfilePage() {
         const fetchProfile = async () => {
             try {
                 const response = await fetch(
-                    "http://localhost:5000/api/auth/me",
+                    `${API_URL}/api/auth/me`,
                     {
                         method: "GET",
                         credentials: "include",
@@ -76,7 +77,7 @@ export default function ProfilePage() {
             setSaving(true);
 
             const response = await fetch(
-                "http://localhost:5000/api/auth/profile",
+                `${API_URL}/api/auth/profile`,
                 {
                     method: "PUT",
                     credentials: "include",
@@ -141,7 +142,7 @@ export default function ProfilePage() {
             setPasswordLoading(true);
 
             const response = await fetch(
-                "http://localhost:5000/api/auth/change-password",
+                `${API_URL}/api/auth/change-password`,
                 {
                     method: "PUT",
                     credentials: "include",

@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import API_URL from "@/lib/api";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
@@ -27,7 +28,7 @@ export default function RegisterPage() {
       setLoading(true);
 
       const response = await fetch(
-        "http://localhost:5000/api/auth/register",
+        `${API_URL}/api/auth/register`,
         {
           method: "POST",
           headers: {

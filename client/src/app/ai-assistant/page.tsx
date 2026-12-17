@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import API_URL from "@/lib/api";
 import {
   ArrowLeft,
   Sparkles,
@@ -29,7 +30,7 @@ export default function AIAssistantPage() {
       setAnalysis("");
 
       const response = await fetch(
-        "http://localhost:5000/api/ai/analyze",
+        `${API_URL}/api/ai/analyze`,
         {
           method: "POST",
           headers: {

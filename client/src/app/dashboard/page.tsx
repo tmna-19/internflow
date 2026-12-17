@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import DashboardAnalytics from "@/components/DashboardAnalytics";
+import API_URL from "@/lib/api";
 import {
   LayoutDashboard,
   BriefcaseBusiness,
@@ -116,7 +117,7 @@ export default function DashboardPage() {
       try {
         // Fetch logged-in user
         const userResponse = await fetch(
-          "http://localhost:5000/api/auth/me",
+          `${API_URL}/api/auth/me`,
           {
             method: "GET",
             credentials: "include",
@@ -133,7 +134,7 @@ export default function DashboardPage() {
 
         // Fetch user's applications
         const applicationsResponse = await fetch(
-          "http://localhost:5000/api/applications",
+          `${API_URL}/api/applications`,
           {
             method: "GET",
             credentials: "include",
@@ -171,7 +172,7 @@ export default function DashboardPage() {
         });
         // Fetch recent activities
         const activitiesResponse = await fetch(
-          "http://localhost:5000/api/activities",
+          `${API_URL}/api/activities`,
           {
             method: "GET",
             credentials: "include",
@@ -200,7 +201,7 @@ export default function DashboardPage() {
       setLoggingOut(true);
 
       const response = await fetch(
-        "http://localhost:5000/api/auth/logout",
+        `${API_URL}/api/auth/logout`,
         {
           method: "POST",
           credentials: "include",
@@ -253,7 +254,7 @@ export default function DashboardPage() {
   const handleCompleteFollowUp = async (applicationId: string) => {
     try {
       const response = await fetch(
-        `http://localhost:5000/api/applications/${applicationId}`,
+        `${API_URL}/api/applications/${applicationId}`,
         {
           method: "PUT",
           headers: {
@@ -294,7 +295,7 @@ export default function DashboardPage() {
   const handleReopenFollowUp = async (applicationId: string) => {
     try {
       const response = await fetch(
-        `http://localhost:5000/api/applications/${applicationId}`,
+        `${API_URL}/api/applications/${applicationId}`,
         {
           method: "PUT",
           headers: {

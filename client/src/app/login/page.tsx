@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-
+import API_URL from "@/lib/api";
 export default function LoginPage() {
   const router = useRouter();
 
@@ -21,7 +21,7 @@ export default function LoginPage() {
       setLoading(true);
 
       const response = await fetch(
-        "http://localhost:5000/api/auth/login",
+        `${API_URL}/api/auth/login`,
         {
           method: "POST",
           headers: {

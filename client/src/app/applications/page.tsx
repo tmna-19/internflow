@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import API_URL from "@/lib/api";
 
 interface Application {
   id: string;
@@ -92,7 +93,7 @@ export default function ApplicationsPage() {
   const fetchApplications = async () => {
     try {
       const response = await fetch(
-        "http://localhost:5000/api/applications",
+        `${API_URL}/api/applications`,
         { credentials: "include" }
       );
 
@@ -122,7 +123,7 @@ export default function ApplicationsPage() {
     const loadApplications = async () => {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/applications",
+          `${API_URL}/api/applications`,
           { credentials: "include" }
         );
 
@@ -250,8 +251,8 @@ export default function ApplicationsPage() {
 
       const response = await fetch(
         isEditing
-          ? `http://localhost:5000/api/applications/${editingId}`
-          : "http://localhost:5000/api/applications",
+          ? `${API_URL}/api/applications/${editingId}`
+          : `${API_URL}/api/applications`,
         {
           method: isEditing ? "PUT" : "POST",
           headers: {
@@ -304,7 +305,7 @@ export default function ApplicationsPage() {
 
     try {
       const response = await fetch(
-        `http://localhost:5000/api/applications/${id}`,
+        `${API_URL}/api/applications/${id}`,
         {
           method: "DELETE",
           credentials: "include",
