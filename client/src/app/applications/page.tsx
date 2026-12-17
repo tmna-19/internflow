@@ -14,6 +14,7 @@ interface Application {
   notes: string | null;
   appliedDate: string;
   followUpDate: string | null;
+  followUpCompleted: boolean;
 }
 
 const initialForm = {
@@ -638,7 +639,16 @@ export default function ApplicationsPage() {
                   <p className="mt-1 text-sm text-gray-400">
                     {application.jobType || "Job type not specified"}
                   </p>
-
+                  {application.followUpDate && (
+                    <p className="mt-3 text-sm text-amber-400">
+                      Follow-up Date:{" "}
+                      {new Date(application.followUpDate).toLocaleDateString("en-IN", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </p>
+                  )}
                   {application.notes && (
                     <p className="mt-4 text-sm text-gray-300">
                       {application.notes}

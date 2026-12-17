@@ -64,6 +64,7 @@ export const createApplication = async (
       appliedDate,
       notes,
       followUpDate,
+      followUpCompleted,
     } = req.body;
 
     if (
@@ -169,6 +170,7 @@ export const updateApplication = async (
       appliedDate,
       notes,
       followUpDate,
+      followUpCompleted,
     } = req.body;
 
     const result = await prisma.$transaction(async (tx) => {
@@ -183,7 +185,15 @@ export const updateApplication = async (
           ...(appliedDate !== undefined && {
             appliedDate: new Date(appliedDate),
           }),
+          ...(followUpDate !== undefined && {
+            followUpDate: followUpDate
+              ? new Date(followUpDate)
+              : null,
+          }),
           ...(notes !== undefined && { notes }),
+          ...(followUpCompleted !== undefined && {
+            followUpCompleted,
+          }),
         },
       });
 

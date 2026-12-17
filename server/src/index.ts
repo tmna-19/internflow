@@ -7,6 +7,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
+import aiRoutes from "./routes/ai.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -25,6 +26,7 @@ app.use(cookieParser());
 app.use("/api/auth", authRoutes);
 app.use("/api/applications", applicationRoutes);
 app.use("/api/activities", activityRoutes);
+app.use("/api/ai", aiRoutes);
 app.get("/", (_req, res) => {
   res.json({
     message: "InternFlow API is running successfully!",

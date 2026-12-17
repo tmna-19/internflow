@@ -11,6 +11,8 @@ import {
   UserRound,
   House,
   LogOut,
+  Bell,
+  Sparkles,
 } from "lucide-react";
 
 interface User {
@@ -24,8 +26,11 @@ interface Application {
   company: string;
   role: string;
   location: string | null;
+  jobType: string | null;
   status: string;
   appliedDate: string;
+  followUpDate: string | null;
+  followUpCompleted: boolean;
 }
 interface Activity {
   id: string;
@@ -45,12 +50,59 @@ export default function DashboardPage() {
   const router = useRouter();
   const pathname = usePathname();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
 
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState<Application[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
+  // Get today's date without the time
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
 
+  // Upcoming follow-up reminders
+  const upcomingReminders = applications
+    .filter((app) => {
+      if (!app.followUpDate || app.followUpCompleted) return false;
+
+      const followUp = new Date(
+        `${app.followUpDate.slice(0, 10)}T00:00:00`
+      );
+
+      return followUp >= today;
+    })
+    .sort(
+      (a, b) =>
+        new Date(a.followUpDate!).getTime() -
+        new Date(b.followUpDate!).getTime()
+    );
+
+  // Overdue follow-up reminders
+  const overdueReminders = applications
+    .filter((app) => {
+      if (!app.followUpDate || app.followUpCompleted) return false;
+
+      const followUp = new Date(
+        `${app.followUpDate.slice(0, 10)}T00:00:00`
+      );
+
+      return followUp < today;
+    })
+    .sort(
+      (a, b) =>
+        new Date(a.followUpDate!).getTime() -
+        new Date(b.followUpDate!).getTime()
+    );
+  // Completed follow-up reminders
+  const completedReminders = applications
+    .filter(
+      (app) => app.followUpDate && app.followUpCompleted
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.followUpDate!).getTime() -
+        new Date(a.followUpDate!).getTime()
+    );
   const [stats, setStats] = useState<DashboardStats>({
     total: 0,
     interviews: 0,
@@ -198,7 +250,88 @@ export default function DashboardPage() {
       value: stats.rejected,
     },
   ];
+  const handleCompleteFollowUp = async (applicationId: string) => {
+    try {
+      const response = await fetch(
+        `http://localhost:5000/api/applications/${applicationId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            followUpCompleted: true,
+          }),
+        }
+      );
 
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to complete follow-up."
+        );
+      }
+
+      setApplications((currentApplications) =>
+        currentApplications.map((app) =>
+          app.id === applicationId
+            ? { ...app, followUpCompleted: true }
+            : app
+        )
+      );
+    } catch (error) {
+      console.error("Complete follow-up error:", error);
+
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to complete follow-up."
+      );
+    }
+  };
+  const handleReopenFollowUp = async (applicationId: string) => {
+    try {
+      const response = await fetch(
+        `http://localhost:5000/api/applications/${applicationId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            followUpCompleted: false,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to reopen follow-up."
+        );
+      }
+
+      setApplications((currentApplications) =>
+        currentApplications.map((app) =>
+          app.id === applicationId
+            ? { ...app, followUpCompleted: false }
+            : app
+        )
+      );
+    } catch (error) {
+      console.error("Reopen follow-up error:", error);
+
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to reopen follow-up."
+      );
+    }
+  };
   return (
     <main className="min-h-screen bg-[#080B18] px-6 py-10 text-white lg:pl-72">
       <div className="mx-auto max-w-6xl">
@@ -236,7 +369,16 @@ export default function DashboardPage() {
               <BriefcaseBusiness size={19} />
               My Applications
             </Link>
-
+            <Link
+              href="/ai-assistant"
+              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${pathname === "/ai-assistant"
+                  ? "bg-violet-600/15 text-violet-400"
+                  : "text-gray-400 hover:bg-white/5 hover:text-white"
+                }`}
+            >
+              <Sparkles size={19} />
+              AI Career Assistant
+            </Link>
             <Link
               href="/profile"
               className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${pathname === "/profile"
@@ -338,9 +480,87 @@ export default function DashboardPage() {
             </span>
           </div>
 
-          <h2 className="mt-3 text-4xl font-bold">
-            Welcome, {user.name}! 👋
-          </h2>
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="mt-3 text-4xl font-bold">
+              Welcome, {user.name}! 👋
+            </h2>
+
+            <button
+              onClick={() => setShowNotifications(!showNotifications)}
+              className="relative rounded-xl border border-white/10 bg-[#111629] p-3 text-gray-300 transition hover:border-violet-500/50 hover:text-white"
+              aria-label="Notifications"
+            >
+              <Bell size={22} />
+
+              {(upcomingReminders.length > 0 ||
+                overdueReminders.length > 0) && (
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white">
+                    {upcomingReminders.length + overdueReminders.length}
+                  </span>
+                )}
+            </button>
+            {showNotifications && (
+              <div className="absolute right-8 top-32 z-50 w-80 rounded-2xl border border-white/10 bg-[#111629] p-5 shadow-2xl">
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="text-lg font-semibold text-white">
+                    Notifications
+                  </h3>
+
+                  <button
+                    onClick={() => setShowNotifications(false)}
+                    className="text-sm text-gray-400 hover:text-white"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                {overdueReminders.length === 0 &&
+                  upcomingReminders.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-gray-400">
+                    You&apos;re all caught up! No new notifications.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {overdueReminders.map((app) => (
+                      <div
+                        key={app.id}
+                        className="rounded-xl border border-red-500/20 bg-red-500/5 p-3"
+                      >
+                        <p className="text-sm font-semibold text-red-400">
+                          Overdue Follow-up
+                        </p>
+                        <p className="mt-1 text-sm text-white">
+                          {app.company} — {app.role}
+                        </p>
+                      </div>
+                    ))}
+
+                    {upcomingReminders.map((app) => (
+                      <div
+                        key={app.id}
+                        className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3"
+                      >
+                        <p className="text-sm font-semibold text-amber-400">
+                          Upcoming Follow-up
+                        </p>
+                        <p className="mt-1 text-sm text-white">
+                          {app.company} — {app.role}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <Link
+                  href="/applications"
+                  onClick={() => setShowNotifications(false)}
+                  className="mt-4 block rounded-lg bg-violet-600 px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-violet-500"
+                >
+                  Manage Applications
+                </Link>
+              </div>
+            )}
+          </div>
 
           <p className="mt-4 text-gray-400">
             {user.email}
@@ -495,7 +715,199 @@ export default function DashboardPage() {
 
           </div>
         </section>
+        {/* Follow-up Reminders */}
+        <section className="mt-10 grid gap-6 lg:grid-cols-2">
 
+          {/* Upcoming Reminders */}
+          <div className="rounded-2xl border border-white/10 bg-[#111629] p-6">
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-semibold text-white">
+                  Upcoming Reminders
+                </h3>
+                <p className="mt-1 text-sm text-gray-400">
+                  Follow-ups scheduled for today or later.
+                </p>
+              </div>
+
+              <span className="rounded-full bg-green-500/10 px-3 py-1 text-sm text-green-400">
+                {upcomingReminders.length}
+              </span>
+            </div>
+
+            {upcomingReminders.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-white/10 p-5 text-center text-sm text-gray-400">
+                No upcoming follow-ups.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {upcomingReminders.map((app) => (
+                  <div
+                    key={app.id}
+                    className="rounded-xl border border-white/10 p-4"
+                  >
+                    <h4 className="font-medium text-white">
+                      {app.company}
+                    </h4>
+
+                    <p className="mt-1 text-sm text-violet-400">
+                      {app.role}
+                    </p>
+
+                    <p className="mt-2 text-xs text-green-400">
+                      Follow-up:{" "}
+                      {new Date(
+                        `${app.followUpDate!.slice(0, 10)}T00:00:00`
+                      ).toLocaleDateString("en-IN")}
+                    </p>
+                    <Link
+                      href="/applications"
+                      className="mt-3 inline-block text-xs font-semibold text-violet-400 hover:text-violet-300"
+                    >
+                      Manage Application →
+                    </Link>
+                    <button
+                      onClick={() => handleCompleteFollowUp(app.id)}
+                      className="mt-3 block rounded-lg bg-green-500/10 px-3 py-2 text-xs font-semibold text-green-400 transition hover:bg-green-500/20"
+                    >
+                      ✓ Mark as Completed
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Overdue Reminders */}
+          <div className="rounded-2xl border border-white/10 bg-[#111629] p-6">
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-semibold text-white">
+                  Overdue Reminders
+                </h3>
+                <p className="mt-1 text-sm text-gray-400">
+                  Follow-ups you haven&apos;t completed yet.
+                </p>
+              </div>
+
+              <span className="rounded-full bg-red-500/10 px-3 py-1 text-sm text-red-400">
+                {overdueReminders.length}
+              </span>
+            </div>
+
+            {overdueReminders.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-white/10 p-5 text-center text-sm text-gray-400">
+                No overdue follow-ups. Great job!
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {overdueReminders.map((app) => (
+                  <div
+                    key={app.id}
+                    className="rounded-xl border border-white/10 p-4"
+                  >
+                    <h4 className="font-medium text-white">
+                      {app.company}
+                    </h4>
+
+                    <p className="mt-1 text-sm text-violet-400">
+                      {app.role}
+                    </p>
+
+                    <p className="mt-2 text-xs text-red-400">
+                      Overdue since:{" "}
+                      {new Date(
+                        `${app.followUpDate!.slice(0, 10)}T00:00:00`
+                      ).toLocaleDateString("en-IN")}
+                    </p>
+                    <Link
+                      href="/applications"
+                      className="mt-3 inline-block text-xs font-semibold text-violet-400 hover:text-violet-300"
+                    >
+                      Manage Application →
+                    </Link>
+                    <button
+                      onClick={() => handleCompleteFollowUp(app.id)}
+                      className="mt-3 block rounded-lg bg-green-500/10 px-3 py-2 text-xs font-semibold text-green-400 transition hover:bg-green-500/20"
+                    >
+                      ✓ Mark as Completed
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+        </section>
+        {/* Completed Follow-ups */}
+        <section className="mt-10 rounded-2xl border border-white/10 bg-[#111629] p-6">
+
+          <div className="mb-6 flex items-center justify-between">
+            <div>
+              <h3 className="text-lg font-semibold text-white">
+                Completed Follow-ups
+              </h3>
+              <p className="mt-1 text-sm text-gray-400">
+                Your follow-up history.
+              </p>
+            </div>
+
+            <span className="rounded-full bg-green-500/10 px-3 py-1 text-sm text-green-400">
+              {completedReminders.length}
+            </span>
+          </div>
+
+          {completedReminders.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-white/10 p-5 text-center text-sm text-gray-400">
+              No completed follow-ups yet.
+            </p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {completedReminders.map((app) => (
+                <div
+                  key={app.id}
+                  className="rounded-xl border border-white/10 p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h4 className="font-medium text-white">
+                        {app.company}
+                      </h4>
+
+                      <p className="mt-1 text-sm text-violet-400">
+                        {app.role}
+                      </p>
+                    </div>
+
+                    <span className="rounded-full bg-green-500/10 px-3 py-1 text-xs text-green-400">
+                      Completed
+                    </span>
+                  </div>
+
+                  <p className="mt-3 text-xs text-gray-400">
+                    Follow-up Date:{" "}
+                    {new Date(
+                      `${app.followUpDate!.slice(0, 10)}T00:00:00`
+                    ).toLocaleDateString("en-IN")}
+                  </p>
+
+                  <Link
+                    href="/applications"
+                    className="mt-3 inline-block text-xs font-semibold text-violet-400 hover:text-violet-300"
+                  >
+                    Manage Application →
+                  </Link>
+                  <button
+                    onClick={() => handleReopenFollowUp(app.id)}
+                    className="mt-3 block rounded-lg bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-400 transition hover:bg-amber-500/20"
+                  >
+                    ↩ Mark as Pending
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
         {/* Recent Applications */}
         <section className="mt-10 rounded-2xl border border-white/10 bg-[#111629] p-8">
 
